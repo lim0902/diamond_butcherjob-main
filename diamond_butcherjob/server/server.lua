@@ -1,38 +1,63 @@
-----------------------------------------
--- Diamond Butcher Job | Server Script
-----------------------------------------
+local recipes = {}
+local function addStation(s)
+    local key = s.requiredItem .. '>' .. s.rewardItem
+    recipes[key] = recipes[key] or {}
+    table.insert(recipes[key], s)
+end
 
--- 🥩 Generic Processing
+addStation(Config.Conveyor)
+addStation(Config.Grinder)
+for _, list in ipairs({ Config.PackagingStations, Config.ChickenPlucking, Config.ChickenGutting,
+    Config.ChickenChopping, Config.ChickenPackaging }) do
+    for _, s in ipairs(list) do addStation(s) end
+end
+
+local lastProcess = {}
+AddEventHandler('playerDropped', function() lastProcess[source] = nil end)
+
 RegisterNetEvent('diamond_butcherjob:processGeneric', function(requiredItem, rewardItem)
     local src = source
-    local removed = Config.RemoveItem(src, requiredItem, 1)
-    if not removed then
-        TriggerClientEvent('diamond_butcherjob:notify', src, 'error', _L('no_raw_meat'))
+    if type(requiredItem) ~= 'string' or type(rewardItem) ~= 'string' then return end
+
+    local stations = recipes[requiredItem .. '>' .. rewardItem]
+    if not stations then return end
+
+    local coords = GetEntityCoords(GetPlayerPed(src))
+    local station
+    for _, s in ipairs(stations) do
+        if #(coords - s.coords) <= (s.radius or 1.5) + 4.0 then station = s break end
+    end
+    if not station then return end
+
+    local duration = station.duration or station.travelTimeMs or 6000
+    local now = GetGameTimer()
+    if lastProcess[src] and now - lastProcess[src] < duration - 500 then return end
+
+    local yields = Config.ProcessingYields[requiredItem]
+    local range = yields and yields[rewardItem] or { min = 1, max = 1 }
+    local yield = math.random(range.min, range.max)
+
+    if not exports.ox_inventory:CanCarryItem(src, rewardItem, yield) then
+        TriggerClientEvent('diamond_butcherjob:notify', src, 'error', _L('inventory_full'))
         return
     end
-
-    -- 🔢 Server-enforced yields
-    local minY, maxY = 1, 1
-    local byRequired = Config.ProcessingYields and Config.ProcessingYields[requiredItem]
-    if byRequired and byRequired[rewardItem] then
-        minY = byRequired[rewardItem].min or 1
-        maxY = byRequired[rewardItem].max or minY
+    if not exports.ox_inventory:RemoveItem(src, requiredItem, 1) then
+        TriggerClientEvent('diamond_butcherjob:notify', src, 'error',
+            _L('no_required_generic', (requiredItem:gsub('_', ' '))))
+        return
     end
-    local yield = math.random(minY, maxY)
+    lastProcess[src] = now
 
-    local added = Config.AddItem(src, rewardItem, yield)
-    if not added then
+    if not exports.ox_inventory:AddItem(src, rewardItem, yield) then
+        exports.ox_inventory:AddItem(src, requiredItem, 1) -- refund
         TriggerClientEvent('diamond_butcherjob:notify', src, 'error', _L('inventory_full'))
         return
     end
 
     TriggerClientEvent('diamond_butcherjob:notify', src, 'success',
-        _L('processing_done', yield, rewardItem:gsub("_", " ")))
+        _L('processing_done', yield, (rewardItem:gsub('_', ' '))))
 end)
 
-----------------------------------------
--- 💰 Sell All Processed Goods
-----------------------------------------
 RegisterNetEvent('diamond_butcherjob:sellGoods', function()
     local src = source
     local inv = exports.ox_inventory
@@ -66,10 +91,6 @@ RegisterNetEvent('diamond_butcherjob:sellGoods', function()
     end
 end)
 
-
-----------------------------------------
--- 💵 Sell a Specific Item + Quantity
-----------------------------------------
 RegisterNetEvent('diamond_butcherjob:sellSpecific', function(item, qty)
     local src = source
     local inv = exports.ox_inventory
@@ -89,7 +110,7 @@ RegisterNetEvent('diamond_butcherjob:sellSpecific', function(item, qty)
         return
     end
 
-    local toSell = math.min(tonumber(qty) or 0, have)
+    local toSell = math.floor(math.min(tonumber(qty) or 0, have))
     if toSell < 1 then
         TriggerClientEvent('diamond_butcherjob:notify', src, 'error',
             _L('invalid_quantity'))
@@ -117,25 +138,4 @@ RegisterNetEvent('diamond_butcherjob:sellSpecific', function(item, qty)
 
     TriggerClientEvent('diamond_butcherjob:notify', src, 'success',
         _L('sold_items', toSell, item:gsub('_', ' '), earnings))
-end)
-
-
-----------------------------------------
--- 🧹 Admin Prop Fix Command (optional)
-----------------------------------------
-RegisterCommand('propfix', function(source, args)
-    local target = tonumber(args[1]) or source
-    TriggerClientEvent('diamond_butcherjob:propFix', target)
-end, true)
-
-RegisterNetEvent('diamond_butcherjob:propFix', function()
-    local ped = PlayerPedId()
-    local attachedEnt = GetEntityAttachedTo(ped)
-
-    if attachedEnt and attachedEnt ~= 0 then
-        DetachEntity(attachedEnt, true, true)
-        DeleteEntity(attachedEnt)
-        ClearPedTasksImmediately(ped)
-        exports['core_notify']:ShowSuccess(_L('propfix_done'), true, 2500)
-    end
 end)
