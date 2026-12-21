@@ -1,16 +1,8 @@
-----------------------------------------
--- Diamond Butcher Job | Client Script
--- Modular version (Config-driven)
-----------------------------------------
-
 local function cNotify(ntype, key_or_text, duration, ...)
     local msg = Locales and _L and Locales[Config.Locale] and Locales[Config.Locale][key_or_text] and _L(key_or_text, ...) or key_or_text
     Config.Notify(ntype, msg, duration or 4000)
 end
 
-----------------------------------------
--- 🥩 Conveyor Belt (Raw Meat Processing)
-----------------------------------------
 CreateThread(function()
     local c = Config.Conveyor
     exports.ox_target:addSphereZone({
@@ -109,7 +101,6 @@ CreateThread(function()
 
                     if ok then
                         TriggerServerEvent('diamond_butcherjob:processGeneric', c.requiredItem, c.rewardItem)                            
-                        --exports['core_notify']:ShowSuccess('Processing complete!', true, 2500)
                     else
                         cNotify('error', 'processing_cancelled', 2500)
                     end
@@ -119,9 +110,6 @@ CreateThread(function()
     })
 end)
 
-----------------------------------------
--- ⚙️ Grinder (Processed → Ground)
-----------------------------------------
 CreateThread(function()
     local g = Config.Grinder
     exports.ox_target:addSphereZone({
@@ -142,8 +130,6 @@ CreateThread(function()
                         return
                     end
                     if lib.progressActive() then return end
-
-                    -- 🧴 attach acid container to hand
                     local handModel = g.attachProp or `bkr_prop_meth_sacid`
                     RequestModel(handModel) while not HasModelLoaded(handModel) do Wait(10) end
 
@@ -155,12 +141,9 @@ CreateThread(function()
                     )
                     SetCurrentPedWeapon(ped, `WEAPON_UNARMED`, true)
 
-                    -- 🎞️ hold animation
                     local dict, clip = 'anim@heists@box_carry@', 'idle'
                     RequestAnimDict(dict) while not HasAnimDictLoaded(dict) do Wait(10) end
                     TaskPlayAnim(ped, dict, clip, 1.0, 1.0, -1, 50, 0.0, false, false, false)
-
-                    -- 🔧 progress bar only (no moving prop)
                     local ok = lib.progressBar({
                         duration = g.duration or 7000,
                         label = g.label,
@@ -169,17 +152,13 @@ CreateThread(function()
                         anim = { dict = 'mini@repair', clip = 'fixing_a_ped' }
                     })
 
-                    -- 🧹 cleanup
                     if DoesEntityExist(handProp) then
                         DetachEntity(handProp, true, true)
                         DeleteEntity(handProp)
                     end
                     ClearPedTasks(ped)
-
-                    -- ✅ success → server gives ground beef
                     if ok then
                         TriggerServerEvent('diamond_butcherjob:processGeneric', g.requiredItem, g.rewardItem)
-                        --exports['core_notify']:ShowSuccess('Grinding complete!', true, 2500)
                     else
                       cNotify('error', 'processing_cancelled', 2500)
                     end
@@ -189,9 +168,6 @@ CreateThread(function()
     })
 end)
 
-----------------------------------------
--- 📦 Packaging Stations (Generic Loader)
-----------------------------------------
 CreateThread(function()
     for i, station in ipairs(Config.PackagingStations) do
         exports.ox_target:addSphereZone({
@@ -240,7 +216,6 @@ CreateThread(function()
 
                         if ok then
                             TriggerServerEvent('diamond_butcherjob:processGeneric', station.requiredItem, station.rewardItem)                            
-                            --exports['core_notify']:ShowSuccess('Packing complete!', true, 2500)
                         else
                            cNotify('error', 'processing_cancelled', 2500)
                         end
@@ -251,9 +226,6 @@ CreateThread(function()
     end
 end)
 
-----------------------------------------
--- 🐔 Chicken Processing Loader
-----------------------------------------
 local function loadChickenStations(stations, action)
     for i, station in ipairs(stations) do
         exports.ox_target:addSphereZone({
@@ -274,8 +246,6 @@ local function loadChickenStations(stations, action)
                             return
                         end
                         if lib.progressActive() then return end
-
-                        -- simple progress
                         local ok = lib.progressBar({
                             duration = station.duration or 6000,
                             label = station.label,
@@ -286,7 +256,6 @@ local function loadChickenStations(stations, action)
 
                         if ok then
                             TriggerServerEvent('diamond_butcherjob:processGeneric', station.requiredItem, station.rewardItem)
-                            --Config.Notify('success', 'Processing complete!', 2500)
                         else
                             cNotify('error', 'processing_cancelled', 2500)
                         end
@@ -297,7 +266,6 @@ local function loadChickenStations(stations, action)
     end
 end
 
--- Load all chicken stages
 CreateThread(function()
     loadChickenStations(Config.ChickenPlucking, 'plucking')
     loadChickenStations(Config.ChickenGutting, 'gutting')
@@ -305,9 +273,6 @@ CreateThread(function()
     loadChickenStations(Config.ChickenPackaging, 'packaging')
 end)
 
-----------------------------------------
--- 👨‍🍳 Sell Point Ped with ox_lib Context Menu
-----------------------------------------
 CreateThread(function()
     local pedCfg = Config.SellPed
     local model = joaat(pedCfg.model)
@@ -340,9 +305,6 @@ CreateThread(function()
     })
 end)
 
-----------------------------------------
--- 🧾 Butcher ox_lib Context Menu
-----------------------------------------
 RegisterNetEvent('diamond_butcherjob:openButcherMenu', function()
     lib.registerContext({
         id = 'butcher_main_menu',
@@ -376,10 +338,8 @@ RegisterNetEvent('diamond_butcherjob:openButcherMenu', function()
     lib.showContext('butcher_main_menu')
 end)
 
--- 💬 Butcher Dialog Popups
 RegisterNetEvent('diamond_butcherjob:pedDialog', function(data)
     local topic = data and data.topic or nil
-    -- pedDialog
     local dialogText =
     topic == 'job'  and _L('butcher_job_dialog') or
     topic == 'tips' and _L('butcher_tips_dialog') or
@@ -411,11 +371,6 @@ RegisterNetEvent('diamond_butcherjob:endDialog', function()
     })
 end)
 
-----------------------------------------
--- 💵 Sell Context Menu (ox_lib)
-----------------------------------------
-
--- Helper: locale-safe notify
 local function cNotify(ntype, key_or_text, duration, ...)
     local msg = Locales and _L and Locales[Config.Locale] and Locales[Config.Locale][key_or_text] and _L(key_or_text, ...) or key_or_text
     Config.Notify(ntype, msg, duration or 4000)
@@ -441,7 +396,6 @@ local function getPlayerSellables()
     return sellables
 end
 
--- Child context for "Sell a SPECIFIC item"
 local function registerSellSpecificContext()
     local sellables = getPlayerSellables()
     if #sellables == 0 then
@@ -487,7 +441,6 @@ local function registerSellSpecificContext()
     return true
 end
 
--- Parent "Sell Processed Goods" menu
 local function registerSellMainContext()
     local options = {
         {
@@ -527,19 +480,11 @@ local function registerSellMainContext()
     })
 end
 
--- Main trigger to open Sell Context Menu
 RegisterNetEvent('diamond_butcherjob:openSellDialog', function()
     registerSellMainContext()
     lib.showContext('butcher_sell_menu')
 end)
 
-
-
-
-----------------------------------------
--- 🧹 Command: /propfix
--- Deletes any prop attached to player
-----------------------------------------
 RegisterCommand('propfix', function()
     local ped = PlayerPedId()
     local attachedEnt = GetEntityAttachedTo(ped)
@@ -554,7 +499,10 @@ RegisterCommand('propfix', function()
     end
 end, false)
 
--- 🔔 Server → Client notify bridge
+RegisterNetEvent('diamond_butcherjob:propFix', function()
+    ExecuteCommand('propfix')
+end)
+
 RegisterNetEvent('diamond_butcherjob:notify', function(ntype, message, duration)
     Config.Notify(ntype, message, duration or 4000)
 end)
