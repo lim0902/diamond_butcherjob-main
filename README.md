@@ -1,249 +1,127 @@
-# diamond_butcherjob-main
-A fully modular FiveM job built by Snow from the ground up — featuring framework auto-detection, ox_target interactions, immersive meat processing (hunt, pluck, gut, chop, grind, package), and a dynamic selling system. Lightweight, optimized, and 100% free on GitHub.
+# Diamond Butcher Job
 
-# Diamond Butcher Job (Config-Driven)
+A config-driven butcher job for FiveM. Hunt animals, process the meat and sell it to the butcher.
 
-Welcome! 💚  
-This script introduces a fully modular and configurable **Diamond Butcher Job** system designed for roleplay and economic expansion servers.  
-It includes **multi-step meat and poultry processing**, integrates with `ox_inventory`, `ox_target`, and `ox_lib`, and supports both **ESX** and **QB-Core** frameworks.
+**Version:** 1.1.0
 
-> **Recommended hunting source:**  
-> For a natural supply of `raw_meat` and `raw_chicken`, install  
-> 🐗 **ars_hunting** – a free hunting script from Arius Scripts:  
-> 🔗 [https://github.com/Arius-Scripts/ars_hunting](https://github.com/Arius-Scripts/ars_hunting)
+## Features
 
----
+- Built-in cow farm, chicken farm and deer hunting grounds
+- Beef and chicken processing lines
+- Sell everything at once, or choose an item and quantity
+- Server checks on recipes, station distance, cooldowns and harvesting
+- ESX, QBCore or standalone payouts
+- `ox_lib`, `core_notify`, `mythic_notify`, ESX or console notifications
 
-## ✨ Features
+## Requirements
 
-- 🧩 **Config-driven:** Add or edit all stations via `config.lua` (no code edits needed).  
-- ⚙️ **Framework detection:** Works with ESX, QB-Core, or standalone automatically.  
-- 🔔 **Notification wrapper:** Switch between `core_notify`, `ox_lib`, `mythic_notify` in one line.  
-- 🥩 **Beef workflow:**  
-  Raw Meat → Processed Meat → Ground Beef → Packed Ground Beef (1–3 yield).  
-- 🐔 **Chicken workflow:**  
-  Raw Chicken → Plucked → Gutted → Chopped → Packaged Chicken (1–3 yield).  
-- 🧹 `/propfix` command: clears stuck props from player hands.
-
----
-
-## 📦 Dependencies
-
-Required:
+- OneSync enabled
 - `ox_lib`
 - `ox_target`
 - `ox_inventory`
-- `es_extended` or `qb-core`
 - `oxmysql`
+- `es_extended` or `qb-core` (optional, standalone pays with the `money` item)
 
-Optional:
-- `core_notify` / `mythic_notify` / `ox_lib` notify for alerts.
+`ars_hunting` is no longer needed.
 
-Recommended:
-- `ars_hunting` for obtaining `raw_meat` and `raw_chicken` (free). Either you change the required items and rewards in this script or create something in ars_hunting to farm animals. Example below
+## Installation
 
-In ars_hunting add this in the config
+1. Copy the `diamond_butcherjob` folder into your `resources` folder.
+2. Copy the images from `install/images` to `ox_inventory/web/images`.
+3. Add the entries from `install/ox_inventory.txt` to `ox_inventory/data/items.lua`. Put a comma after the last entry if more items follow it.
+4. Add this to `server.cfg`:
 
-["COW_FARM"] = {
-        coords = vec3(2268.092285, 4925.578125, 40.939941),
-        radius = 50.0,
-        maxSpawns = 15,                                                  -- max animals spawned at one time
-        allowedWeapons = { "WEAPON_BAT", "WEAPON_MACHETE", "WEAPON_KNIFE" }, -- nil if you want to allow every weapon
-        zone_radius = {
-            enable = true,
-            color = 4,
-            opacity = 128,
-        },
-        blip = {
-            enable = true,
-            name = 'Cow Farm',
-            type = 89,
-            scale = 1.0,
-        },
-        animals = {
-            {
-                model = "a_c_cow",
-                chance = 80, -- chance of spawning
-                harvestTime = 5,
-                harvestWeapons = { "WEAPON_MACHETE", "WEAPON_KNIFE" },
-                blip = {
-                    enable = true,
-                    name = 'Cow',
-                    type = 89,
-                    scale = 0.8,
-                },
-                marker = {
-                    enable = true,
-                    color = { r = 196, g = 136, b = 77, a = 150 }
-                },
-                items = {
-                    skins = {
-                        {
-                            item = "skin_cow_ruined",
-                            chance = 70,
-                            maxQuantity = 1,
-                        },
-                        {
-                            item = "skin_cow_low",
-                            chance = 50,
-                            maxQuantity = 1,
-                        },
-                        {
-                            item = "skin_cow_medium",
-                            chance = 30,
-                            maxQuantity = 1,
-                        },
-                        {
-                            item = "skin_cow_good",
-                            chance = 25,
-                            maxQuantity = 1,
-                        },
-                        {
-                            item = "skin_cow_perfect",
-                            chance = 5,
-                            maxQuantity = 1,
-                        },
-                    },
-                    meat = {
-                        {
-                            item = "raw_meat",
-                            chance = 100,
-                            maxQuantity = 3,
-                        },
-                        -- {
-                        --     item = "raw_meat",
-                        --     chance = 100,
-                        --     maxQuantity = 10,
-                        -- },
-                    },
-                    extra = { -- rare items
-                        {
-                            item = "cow_horn",
-                            chance = 20,
-                            maxQuantity = 1,
-                        },
-                        -- {
-                        --     item = "deer_horn",
-                        --     chance = 30,
-                        --     maxQuantity = 1,
-                        -- },
-                    }
-
-                }
-            },
-        }
-    },
-
----
-
-## ⚙️ Installation
-
-### 1️⃣ Folder structure
-resources/[jobs]/diamond_butcherjob/
-├── fxmanifest.lua
-├── config.lua
-├── client/client.lua
-└── server/server.lua
-
-
-### 2️⃣ Add to your `server.cfg`
 ```cfg
-ensure ox_lib
-ensure ox_target
-ensure ox_inventory
-ensure es_extended        # or qb-core
 ensure oxmysql
-
+ensure ox_lib
+ensure es_extended   # or qb-core, or remove for standalone
+ensure ox_inventory
+ensure ox_target
 ensure diamond_butcherjob
+```
 
-### 3️⃣ Items to register
+5. Restart the server.
 
-Add the contents of the images folder from the diamond_butcherjob/install/images to ox_inventory/web/images
-Add these items to your ox_inventory/data/items.lua or equivalent:
+## How to play
 
+### 1. Hunt
 
-["raw_meat"] = {
-	label = "Raw Meat",
-	weight = 200,
-},
+Kill an animal with an allowed weapon, hold a knife or machete, then target the carcass and select **Harvest Animal**.
 
-["raw_chicken"] = {
-	label = "Raw Chicken",
-	weight = 100,
-},
-["processed_meat"] = {
-	label = "Processed ground beef",
-	weight = 200,
-	stack = true,
-	close = true,
-	description = 'Freshly butchered and processed meat.'
-},
-["ground_beef"] = {
-	label = "Ground Beef",
-	weight = 200,
-	stack = true,
-	close = true,
-	description = 'Fresh from the meat grinder and ready to pack.'
-},
-["packed_groundbeef"] = {
-	label = "Ground Beef",
-	weight = 200,
-	stack = true,
-	close = true,
-	description = 'Freshly packed ground beef, ready to cook.'
-},
-["packaged_chicken"] = {
-	label = "Chicken fillet",
-	weight = 100,
-	stack = true,
-	close = true,
-	description = 'Freshly packed chicken, ready to cook.'
-},
-['plucked_chicken'] = {
-	label = 'Plucked Chicken',
-	weight = 100,
-	stack = true,
-	close = true,
-	description = 'Freshly plucked, ready to be gutted.'
-},
-['gutted_chicken'] = {
-	label = 'Gutted Chicken',
-	weight = 100,
-	stack = true,
-	close = true,
-	description = 'Freshly gutted chicken, ready to be chopped.'
-},
-['chopped_chicken'] = {
-	label = 'Chopped Chicken',
-	weight = 100,
-	stack = true,
-	close = true,
-	description = 'Freshly chopped chicken, ready to pack.'
-}
+| Zone | Kill with | Reward |
+|---|---|---|
+| Cow Farm | Knife, machete, bat | 1–3 `raw_meat` |
+| Chicken Farm | Knife, machete, bat | 1–2 `raw_chicken` |
+| Deer Hunting Grounds | Musket, sniper rifle, knife | 2–4 `raw_meat` |
 
----
+A kill with the wrong weapon spoils the carcass. This resource does not hand out weapons, so supply them through your shop or another resource.
 
-## 🧭 TODO – Upcoming Features
+### 2. Process
 
-### 🎯 Hunting Grounds (Built-In System)
-Currently, the script expects raw materials (`raw_meat`, `raw_chicken`) to come from **external sources** like [ars_hunting](https://github.com/Arius-Scripts/ars_hunting).
+Each action uses one input item.
 
-**Planned Feature:**
-- Add a **built-in hunting ground system** so the script can function as a **standalone job** without requiring `ars_hunting`.
-- The new hunting system will include:
-  - 🦌 Hunting zones with animal spawn points (deer, boar, chicken, etc.)
-  - 🎯 Weapon and damage validation (only certain tools allowed)
-  - ⚖️ Randomized loot system (chance-based drop for `raw_meat`, `raw_chicken`, `animal_hide`, etc.)
-  - 🔊 Optional sound and prop effects for realism
-  - ⚙️ Integration with existing butcher process (so hunted animals feed directly into the conveyor/meat process)
+| Step | Input | Output | Yield |
+|---|---|---|---|
+| Conveyor | `raw_meat` | `processed_meat` | 1–3 |
+| Grinder | `processed_meat` | `ground_beef` | 1–3 |
+| Pack beef | `ground_beef` | `packed_groundbeef` | 1–3 |
+| Pluck | `raw_chicken` | `plucked_chicken` | 1 |
+| Gut | `plucked_chicken` | `gutted_chicken` | 1 |
+| Chop | `gutted_chicken` | `chopped_chicken` | 1 |
+| Pack chicken | `chopped_chicken` | `packaged_chicken` | 1–3 |
 
-Once implemented, players will be able to:
-1. Hunt animals in designated zones  
-2. Collect raw materials  
-3. Process them directly through the butcher job workflow  
+The conveyor needs a `p_beefsplitter_s` object near the station.
 
-> 💡 This feature will make the Diamond Butcher Job **completely self-contained** — no third-party hunting script required.
+### 3. Sell
 
----
+Talk to the butcher.
 
+| Item | Price each |
+|---|---|
+| `processed_meat` | $18 |
+| `packed_groundbeef` | $30 |
+| `packaged_chicken` | $24 |
+| `chopped_chicken` | $16 |
 
+## Configuration
+
+| File | What you can change |
+|---|---|
+| `config.lua` | Framework, notifications, stations, yields, butcher location, prices |
+| `hunting_config.lua` | Zones, animals, weapons, loot, harvest times, respawn |
+| `locale.lua` | Most in-game text (some labels are set in the other files) |
+
+Set `Config.Hunting.enabled = false` to turn hunting off and use your own source of raw items.
+
+The chicken farm and deer ground coordinates are placeholders. Check them in game and move them to flat, open ground.
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `/propfix` | Removes a prop stuck to your character |
+| `propfix <id>` | Server console: does the same for another player |
+
+## Troubleshooting
+
+| Problem | Check |
+|---|---|
+| No animals appear | OneSync is on, `enabled = true`, and you are within 120 m of the zone |
+| Animals are missing or fall through the map | Move the zone coordinates to open ground |
+| Cannot harvest | Hold a knife or machete and stand next to the carcass |
+| Processing does nothing | You are at the station and the recipe matches `config.lua` |
+| Item icons are missing | Images are in `ox_inventory/web/images` |
+
+## Changelog
+
+### 1.1.0
+
+- Added built-in hunting
+- Fixed an exploit that let players convert arbitrary items
+- Fixed fractional selling quantities and the server `/propfix` command
+- Item handling now goes through `ox_inventory`
+- Removed the hard dependency on `es_extended`
+
+## Credits
+
+Originally created by Snow Morales. Updated by Folle.
